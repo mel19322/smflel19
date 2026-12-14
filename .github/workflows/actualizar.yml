@@ -1,0 +1,39 @@
+name: Actualizar EPG Movistar AR
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 07:00 UTC (04:00 AM hora argentina)
+    - cron: "0 7 * * *"
+  workflow_dispatch: # Permite ejecutarlo manualmente desde la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  generar-epg:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install requests
+
+      - name: Generar guía EPG
+        run: python estraer.py
+
+      - name: Subir argentina.xml.gz actualizado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add arge.xml.gz
+          if ! git diff --staged --quiet; then
+            git commit -m "Actualizar EPG $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
